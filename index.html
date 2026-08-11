@@ -1,0 +1,294 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Desolator Client</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background-color: #0a0a0e;
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        /* Анимированный пиксельный фон */
+        canvas#pixelCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Карточка с интерфейсом */
+        .card {
+            position: relative;
+            z-index: 2;
+            background: rgba(22, 22, 30, 0.75);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(157, 78, 221, 0.25);
+            padding: 40px 50px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6), 0 0 30px rgba(123, 44, 191, 0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 440px;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            font-size: 32px;
+            font-weight: 900;
+            color: #c77dff;
+            text-shadow: 0 0 20px rgba(199, 125, 255, 0.8), 0 0 40px rgba(123, 44, 191, 0.5);
+            letter-spacing: 3px;
+            margin-bottom: 25px;
+            animation: pulseGlow 3s infinite alternate;
+        }
+
+        @keyframes pulseGlow {
+            0% { text-shadow: 0 0 15px rgba(199, 125, 255, 0.6); }
+            100% { text-shadow: 0 0 25px rgba(199, 125, 255, 1), 0 0 45px rgba(123, 44, 191, 0.8); }
+        }
+
+        .field-group {
+            width: 100%;
+            margin-bottom: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        label {
+            font-size: 13px;
+            color: #a0a0b0;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 15px;
+            border-radius: 10px;
+            border: 1px solid #2d2d3a;
+            background: rgba(15, 15, 22, 0.8);
+            color: white;
+            outline: none;
+            transition: all 0.25s ease;
+        }
+
+        input:focus, select:focus {
+            border-color: #9d4edd;
+            box-shadow: 0 0 12px rgba(157, 78, 221, 0.4);
+        }
+
+        /* Выпадающий список */
+        select option {
+            background: #16161e;
+            color: white;
+        }
+
+        .buttons-row {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        /* Кнопка Играть */
+        .btn-play {
+            flex: 2;
+            padding: 14px;
+            font-size: 16px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #7b2cbf, #9d4edd);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 20px rgba(123, 44, 191, 0.5);
+            letter-spacing: 1px;
+        }
+
+        .btn-play:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(157, 78, 221, 0.8);
+        }
+
+        .btn-play:active {
+            transform: translateY(0);
+        }
+
+        /* Кнопка Папка с модами */
+        .btn-mods {
+            flex: 1;
+            padding: 14px;
+            font-size: 13px;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(157, 78, 221, 0.3);
+            color: #e0aaff;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-mods:hover {
+            background: rgba(157, 78, 221, 0.2);
+            border-color: #9d4edd;
+            color: white;
+        }
+
+        #status {
+            margin-top: 20px;
+            color: #8a8a9e;
+            font-size: 13px;
+            font-weight: 500;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Пиксельный фон -->
+    <canvas id="pixelCanvas"></canvas>
+
+    <!-- Основная карточка интерфейса -->
+    <div class="card">
+        <h1>DESOLATOR CLIENT</h1>
+
+        <div class="field-group">
+            <label for="username">Никнейм игрока</label>
+            <input type="text" id="username" placeholder="Введите ник" value="DesolatorUser">
+        </div>
+
+        <div class="field-group">
+            <label for="ramSelect">Выделение ОЗУ (Память)</label>
+            <select id="ramSelect">
+                <option value="2">2 ГБ</option>
+                <option value="4" selected>4 ГБ (Рекомендуется)</option>
+                <option value="6">6 ГБ</option>
+                <option value="8">8 ГБ</option>
+                <option value="12">12 ГБ</option>
+                <option value="16">16 ГБ</option>
+            </select>
+        </div>
+
+        <div class="buttons-row">
+            <button class="btn-play" id="playBtn">ИГРАТЬ</button>
+            <button class="btn-mods" id="modsBtn" title="Открыть папку с модами">📂 МОДЫ</button>
+        </div>
+
+        <div id="status">Готов к запуску</div>
+    </div>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+
+        const playBtn = document.getElementById('playBtn');
+        const modsBtn = document.getElementById('modsBtn');
+        const usernameInput = document.getElementById('username');
+        const ramSelect = document.getElementById('ramSelect');
+        const statusDiv = document.getElementById('status');
+
+        // Запуск игры
+        playBtn.addEventListener('click', () => {
+            const username = usernameInput.value.trim();
+            const ram = ramSelect.value;
+            if(!username) return alert('Введите ник!');
+
+            ipcRenderer.send('launch-game', { username, ram });
+            playBtn.disabled = true;
+            playBtn.style.opacity = '0.5';
+            playBtn.innerText = 'ЗАПУСК...';
+        });
+
+        // Открытие папки с модами
+        modsBtn.addEventListener('click', () => {
+            ipcRenderer.send('open-mods-folder');
+        });
+
+        // Слушатель статуса от бэкенда
+        ipcRenderer.on('status', (event, text) => {
+            statusDiv.innerText = text;
+            if(text === 'Игра закрыта') {
+                playBtn.disabled = false;
+                playBtn.style.opacity = '1';
+                playBtn.innerText = 'ИГРАТЬ';
+            }
+        });
+
+        /* --- АНИМАЦИЯ ПИКСЕЛЬНОГО ФОНА (CANVAS) --- */
+        const canvas = document.getElementById('pixelCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const pixels = [];
+        const pixelCount = 65;
+        const colors = ['#3c096c', '#5a189a', '#7b2cbf', '#9d4edd', '#c77dff'];
+
+        for (let i = 0; i < pixelCount; i++) {
+            pixels.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                size: Math.random() * 8 + 4, // Размер пикселя
+                speedY: Math.random() * 0.8 + 0.2, // Скорость подьема
+                color: colors[Math.floor(Math.random() * colors.length)],
+                alpha: Math.random() * 0.7 + 0.1
+            });
+        }
+
+        function animatePixels() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            pixels.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.alpha;
+                // Рисуем именно квадраты (ретро пиксели)
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+
+                p.y -= p.speedY;
+                if (p.y < -p.size) {
+                    p.y = canvas.height + p.size;
+                    p.x = Math.random() * canvas.width;
+                }
+            });
+
+            requestAnimationFrame(animatePixels);
+        }
+        animatePixels();
+    </script>
+</body>
+</html>
